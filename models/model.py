@@ -237,7 +237,7 @@ class PyramidPoolingModule(nn.Module):
         x = self.conv(x)
         return x
 # -------------------------------
-# Define ASPP Skip Block for UPerNet Decoder         
+# Define ASPP Skip Block for UPerNet Decoder
 class ASPPWithMultiScaleAttention(nn.Module):
     def __init__(self, in_channels, out_channels=None, rates=(1, 2, 4, 6)):
         super().__init__()
@@ -485,7 +485,7 @@ class SwinTinyUPerNet(nn.Module):
         clfe_embed_dims=None,
         pretrained_path=None,
         use_cnn_branch=True, #quyết định xem có dùng CNN không
-        cnn_fuse_stages=4   #quyết định xem CNN sẽ fuse ở stage nào, 
+        cnn_fuse_stages=4   #quyết định xem CNN sẽ fuse ở stage nào,
     ):
         super().__init__()
 
@@ -542,5 +542,3 @@ class SwinTinyUPerNet(nn.Module):
             return output, features
 
         return output
-
-

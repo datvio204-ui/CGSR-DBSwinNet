@@ -752,7 +752,7 @@ class up_conv(nn.Module):
     def forward(self, x):
         x = self.up(x)
         return x
-    
+
 class ConvBNAct(nn.Module):
     def __init__(self, in_ch, out_ch, stride=1):
         super().__init__()
@@ -866,7 +866,7 @@ class SCSEBlock(nn.Module):
         x_c = x * self.cse(x)
         x_s = x * self.sse(x)
         return x_c + x_s
-    
+
 class FeatureFusionBlock(nn.Module):
     def __init__(self, channels):
         super().__init__()
@@ -982,4 +982,3 @@ class CustomSwinEncoder(nn.Module):
                 output_features.append(swin_f)
 
         return output_features
-    
