@@ -218,3 +218,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Research artifacts kept outside this code release
+*.pth
+*.pt
+*.ckpt
+*.npy
+*.npz
+data/
+datasets/
+results/

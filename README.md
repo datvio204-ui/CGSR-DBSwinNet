@@ -1,27 +1,68 @@
-# CGSR-DBSwinNet
+# CGSR-DBSwinNet — model code
 
-**CGSR-DBSwinNet** is a dual-branch Swin–CNN architecture for skin lesion segmentation in dermoscopic images. It combines the contextual representations of a Swin Transformer with the local spatial details captured by a convolutional encoder.
+This repository contains the **model architecture** for CGSR-DBSwinNet, a dual-branch Swin--CNN network for skin lesion segmentation, plus generic training and testing scripts. The encoder combines hierarchical Swin features with CNN features at four stages. The decoder contains context-guided skip refinement with spatial--channel recalibration and an ASPP-MSA bottleneck.
 
-## Architecture
+## Contents
 
-The network has three main parts:
+- `models/encoder.py`: Swin encoder, CNN branch, and fusion blocks.
+- `models/model.py`: skip refinement, bottleneck, decoder, and complete network.
+- `data.py`: loader for prepared image and binary-mask NumPy arrays.
+- `train.py`: generic training script.
+- `test.py`: generic checkpoint evaluation script.
+- `requirements.txt`: Python dependencies needed for the model and scripts.
 
-1. **Dual-branch Swin–CNN encoder.** Both branches process the same image and produce features at four spatial scales. A depth-selective fusion mechanism controls which encoder stages combine the two branches. In the full model, fusion is applied at all four stages.
+This release does not include the exact paper-specific experimental pipeline, dataset splits, datasets, or trained checkpoints. The example below runs with randomly initialized weights and **does not reproduce the paper's segmentation results**. The generic train and test scripts can be used with your own prepared arrays; their default settings are not the paper's exact protocol.
 
-2. **ASPP-MSA bottleneck.** Atrous spatial pyramid pooling collects information at multiple receptive-field scales. Channel and spatial attention then recalibrate the aggregated features before decoding.
+## Install
 
-3. **CGSR-scSE decoder.** At each decoder stage, a semantic context token is extracted from a deeper encoder feature and used to refine the corresponding high-resolution skip feature. The refined skip feature is combined with the upsampled decoder feature and recalibrated through spatial–channel squeeze-and-excitation.
+Create a Python environment and install dependencies:
 
-The final segmentation head produces a pixel-level lesion probability map.
+```bash
+python -m pip install -r requirements.txt
+```
 
-## Design motivation
+The architecture export was checked locally with Python 3.12, PyTorch 2.11.0, timm 0.9.2, and NumPy 2.4.4. Install a PyTorch build suitable for your machine.
 
-Skin lesions can have irregular shapes, low-contrast boundaries, and visual artifacts. CGSR-DBSwinNet is designed to combine local image detail with broader semantic context and to refine skip features before they enter the decoder.
+## Instantiate the model
 
-## Availability
+Run from the repository root:
 
-This page describes the proposed architecture. The scope and timing of any code or model-weight release will be stated here when finalized.
+```python
+import torch
+from models import SwinTinyUPerNet
 
-## Citation
+model = SwinTinyUPerNet(
+    num_classes=1,
+    pretrained_path=None,
+    use_cnn_branch=True,
+    cnn_fuse_stages=4,
+).eval()
 
-Citation details will be added when the manuscript is available.
+with torch.no_grad():
+    x = torch.randn(1, 3, 224, 224)
+    logits = model(x)
+print(logits.shape)  # torch.Size([1, 1, 224, 224])
+```
+
+`logits` contains one unnormalized segmentation logit per pixel. No segmentation quality is expected before training. If you supply a compatible Swin-Tiny pretrained checkpoint through `pretrained_path`, that initializes the encoder only; it is not a trained CGSR-DBSwinNet segmentation checkpoint.
+
+## Train and test on prepared arrays
+
+Provide separate NumPy files for images (`N,H,W,3` or `N,3,H,W`) and binary masks (`N,H,W`). Images are converted to `[0,1]` if their values exceed 1; masks are binarized at zero. Both are resized to the requested image size. Prepare your own train, validation, and test files before running the commands below.
+
+```bash
+python train.py \
+  --train-images /path/to/train_images.npy --train-masks /path/to/train_masks.npy \
+  --val-images /path/to/val_images.npy --val-masks /path/to/val_masks.npy \
+  --output /path/to/checkpoint.pth
+
+python test.py \
+  --images /path/to/test_images.npy --masks /path/to/test_masks.npy \
+  --checkpoint /path/to/checkpoint.pth
+```
+
+`train.py` uses BCE and Dice loss, prints validation scores for each epoch, and saves the checkpoint with the best validation Dice. `test.py` reports the mean per-image Dice and IoU at a 0.5 probability threshold. These scripts are standalone examples and do not claim to regenerate the published tables.
+
+## Source
+
+These files were extracted from the project's F4 notebook architecture and `CustomSwinEncoder_CNN.py`, with the machine-specific default checkpoint path removed. The Swin encoder implementation is adapted from the Swin Transformer design. If you use this architecture in research, please cite the associated CGSR-DBSwinNet paper and the original Swin Transformer work.
